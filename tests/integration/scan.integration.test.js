@@ -96,6 +96,7 @@ let dataDir;
 let profileDir;
 let previousEnv;
 let failFirstItPage = false;
+let delayFirstItPage = false;
 let challengeMode = false;
 
 function startServer() {
@@ -127,6 +128,14 @@ function startServer() {
         return;
       }
       const cards = page === 1 ? FIXTURES[category] || [] : [];
+      if (delayFirstItPage && category === "it-programming" && page === 1) {
+        const delayedCards = JSON.stringify(FIXTURES["it-programming"].join("\n"));
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(
+          `<!doctype html><html><body><div id="root"></div><script>setTimeout(() => { document.getElementById("root").innerHTML = ${delayedCards}; }, 2500);</script></body></html>`,
+        );
+        return;
+      }
       const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Workana Fixture</title></head>
         <body>
           <section class="search">${cards.join("\n") || '<div class="no-results">Sin proyectos</div>'}</section>
@@ -164,6 +173,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   failFirstItPage = false;
+  delayFirstItPage = false;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workana-it-data-"));
   profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "workana-it-profile-"));
   challengeMode = false;
@@ -255,6 +265,27 @@ describe("integración Playwright + fixture local", () => {
     "reintenta la carga de una categoría que llega vacía antes de fallar",
     async () => {
       failFirstItPage = true;
+      const context = await launchPersistent({ headless: true });
+      try {
+        const page = context.pages()[0] || (await context.newPage());
+        const projects = await scrapeAll({
+          page,
+          now: new Date(),
+          isKnown: () => false,
+        });
+        expect(projects).toHaveLength(4);
+        expect(projects.some((p) => p.slug === "proyecto-alfa")).toBe(true);
+      } finally {
+        await context.close();
+      }
+    },
+    45000,
+  );
+
+  it(
+    "espera a que las tarjetas se rendericen de forma asíncrona",
+    async () => {
+      delayFirstItPage = true;
       const context = await launchPersistent({ headless: true });
       try {
         const page = context.pages()[0] || (await context.newPage());

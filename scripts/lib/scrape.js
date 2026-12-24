@@ -95,7 +95,14 @@ async function loadCategoryPage(page, area, pageNumber, url) {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.waitForTimeout(400 + Math.floor(Math.random() * 300));
+      await page.waitForTimeout(350 + Math.floor(Math.random() * 200));
+      await assertNotChallenged(page, url, area.label);
+      await page
+        .waitForSelector(".project-item", {
+          timeout: pageNumber === 1 ? 8000 : 2500,
+        })
+        .catch(() => {});
+      await page.waitForTimeout(150);
       await assertNotChallenged(page, url, area.label);
       const cards = await extractCards(page);
       if (cards.length > 0 || pageNumber > 1) return cards;
