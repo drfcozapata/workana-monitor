@@ -7,7 +7,9 @@ export const AREAS = [
 export const JOBS_BASE_URL = "https://www.workana.com/jobs";
 
 export function areaUrl(slug, page = 1) {
-  const url = new URL(JOBS_BASE_URL);
+  const base = (process.env.WORKANA_BASE_URL || "https://www.workana.com")
+    .replace(/\/+$/, "");
+  const url = new URL("/jobs", base);
   url.searchParams.set("category", slug);
   if (page > 1) url.searchParams.set("page", String(page));
   return url.href;
