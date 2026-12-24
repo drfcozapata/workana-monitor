@@ -86,6 +86,17 @@ describe("formatMessages", () => {
     expect(msg).toContain("7:00 p.m. y las 7:00 a.m.");
   });
 
+  it("usa subtítulo con la fecha de inicio en ventana custom", () => {
+    const [msg] = formatMessages({
+      projects: [project(1)],
+      window: "custom",
+      since: new Date(Date.UTC(2026, 11, 23, 22, 0, 0)),
+      now: new Date(Date.UTC(2026, 11, 24, 13, 40, 0)),
+    });
+    expect(msg).toContain("Proyectos nuevos");
+    expect(msg).toContain("desde el 23 dic, 6:00 p.m.");
+  });
+
   it("parte en varios mensajes sin perder proyectos ni superar 4096 caracteres", () => {
     const projects = Array.from({ length: 60 }, (_, i) =>
       project(i + 1, "Programación y Tecnología", {

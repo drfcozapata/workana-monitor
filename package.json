@@ -13,7 +13,7 @@
     "commit-run": "node scripts/commit-run.js",
     "n8n": "n8n start",
     "n8n:import": "n8n import:workflow --separate --input=workflows",
-    "n8n:export": "n8n export:workflow --separate --output=workflows",
+    "n8n:export": "n8n export:workflow --all --separate --output=workflows",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
@@ -26,5 +26,9 @@
   "devDependencies": {
     "playwright": "^1.66.1",
     "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "sqlite3@5.1.7": true,
+    "isolated-vm@7.0.3": true
   }
 }

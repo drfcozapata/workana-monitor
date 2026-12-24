@@ -13,7 +13,7 @@
 ## Contexto previo ya completado
 
 - Repo: `/Users/drfcozapata/Sites/Automations/workana-monitor` (rama `master`, commit inicial `e3a242d` con el spec).
-- Bot de Telegram ya creado: `@workana_monitor_drf_bot`; `.env` local ya contiene `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID=805713198`. **Nunca commitear `.env`.**
+- Bot de Telegram ya creado: `@workana_monitor_drf_bot`; `.env` local ya contiene `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID=TELEGRAM_CHAT_ID`. **Nunca commitear `.env`.**
 - Timezone del sistema y de los flujos: `America/Caracas`.
 - Node: `/Users/drfcozapata/Library/Application Support/Flock/bin/node` (v26.13.0). npm: misma carpeta `bin`.
 - Chrome instalado en `/Applications/Google Chrome.app`.
@@ -1664,7 +1664,7 @@ git commit -m "fix: ajuste de parser/selectores a tarjetas reales de Workana"
     },
     {
       "parameters": {
-        "chatId": "805713198",
+        "chatId": "TELEGRAM_CHAT_ID",
         "text": "={{ $json.message }}",
         "additionalFields": {
           "parse_mode": "HTML",
@@ -1740,7 +1740,7 @@ Copiar el JSON anterior y cambiar únicamente:
     },
     {
       "parameters": {
-        "chatId": "805713198",
+        "chatId": "TELEGRAM_CHAT_ID",
         "text": "=⚠️ <b>Workana Monitor</b>: falló el flujo \"{{ $json.workflow?.name || 'desconocido' }}\". Nodo: {{ $json.execution?.lastNodeExecuted || 'desconocido' }}. Detalle: {{ $json.execution?.error?.message || 'revisa la ejecución en n8n' }}",
         "additionalFields": {
           "parse_mode": "HTML",

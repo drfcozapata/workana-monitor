@@ -26,6 +26,19 @@ describe("areas", () => {
       "https://www.workana.com/jobs?category=writing-translation&page=3",
     );
   });
+
+  it("permite sobrescribir la URL base con WORKANA_BASE_URL", () => {
+    const previous = process.env.WORKANA_BASE_URL;
+    process.env.WORKANA_BASE_URL = "http://127.0.0.1:4321";
+    try {
+      expect(areaUrl("it-programming", 2)).toBe(
+        "http://127.0.0.1:4321/jobs?category=it-programming&page=2",
+      );
+    } finally {
+      if (previous === undefined) delete process.env.WORKANA_BASE_URL;
+      else process.env.WORKANA_BASE_URL = previous;
+    }
+  });
 });
 
 describe("parseBudget", () => {
@@ -86,12 +99,12 @@ describe("parseRelativeDate", () => {
     expect(d.getTime()).toBe(now.getTime() - 2 * 3600000);
   });
 
-  it("interpreta Ayer como las 20:00 del día anterior", () => {
+  it("interpreta Ayer como las 08:00 del día anterior (fuera de la ventana nocturna)", () => {
     const d = parseRelativeDate("Ayer", now);
     expect(d.getFullYear()).toBe(2026);
     expect(d.getMonth()).toBe(11);
     expect(d.getDate()).toBe(23);
-    expect(d.getHours()).toBe(20);
+    expect(d.getHours()).toBe(8);
     expect(d.getMinutes()).toBe(0);
   });
 
@@ -102,6 +115,27 @@ describe("parseRelativeDate", () => {
     expect(
       parseRelativeDate("Publicado el 20 Diciembre, 2026", now),
     ).toBeNull();
+  });
+
+  it("interpreta semanas, meses y años como fechas antiguas", () => {
+    expect(parseRelativeDate("Hace 2 semanas", now).getTime()).toBe(
+      now.getTime() - 14 * 86400000,
+    );
+    expect(parseRelativeDate("Hace una semana", now).getTime()).toBe(
+      now.getTime() - 7 * 86400000,
+    );
+    expect(parseRelativeDate("Hace 4 semanas", now).getTime()).toBe(
+      now.getTime() - 28 * 86400000,
+    );
+    expect(parseRelativeDate("Hace 1 mes", now).getTime()).toBe(
+      now.getTime() - 30 * 86400000,
+    );
+    expect(parseRelativeDate("Hace 2 meses", now).getTime()).toBe(
+      now.getTime() - 60 * 86400000,
+    );
+    expect(parseRelativeDate("Hace un año", now).getTime()).toBe(
+      now.getTime() - 365 * 86400000,
+    );
   });
 });
 

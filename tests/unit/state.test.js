@@ -218,12 +218,12 @@ describe("selectWindow morning", () => {
     expect(candidates.map((p) => p.slug)).toEqual(["manana"]);
   });
 
-  it("incluye un proyecto de 'Ayer' aproximado a las 20:00", () => {
+  it("incluye un proyecto de 'Ayer' aproximado a las 08:00", () => {
     const now = new Date(2026, 11, 24, 7, 30, 0);
     const state = emptyState();
     registerProjects(
       state,
-      [makeProject("ayer", new Date(2026, 11, 23, 20, 0, 0).getTime())],
+      [makeProject("ayer", new Date(2026, 11, 23, 8, 0, 0).getTime())],
       now,
     );
     const candidates = selectWindow({
@@ -232,7 +232,34 @@ describe("selectWindow morning", () => {
       now,
       runStart: now,
     });
-    expect(candidates.map((p) => p.slug)).toEqual(["ayer"]);
+    expect(candidates.map((p) => p.slug)).toEqual([]);
+    expect(state.projects.ayer.status).toBe("ignored");
+  });
+});
+
+describe("selectWindow custom", () => {
+  it("incluye solo publicados desde --since y marca el resto como ignorado", () => {
+    const now = new Date(2026, 11, 24, 9, 40, 0);
+    const since = new Date(2026, 11, 23, 18, 0, 0);
+    const state = emptyState();
+    registerProjects(
+      state,
+      [
+        makeProject("dentro", new Date(2026, 11, 23, 19, 0, 0).getTime()),
+        makeProject("fuera", new Date(2026, 11, 23, 17, 0, 0).getTime()),
+      ],
+      now,
+    );
+    const candidates = selectWindow({
+      state,
+      window: "custom",
+      now,
+      runStart: now,
+      since,
+    });
+    expect(candidates.map((p) => p.slug)).toEqual(["dentro"]);
+    expect(state.projects.fuera.status).toBe("ignored");
+    expect(state.meta.lastHourlyRunAt).toBe(now.toISOString());
   });
 });
 

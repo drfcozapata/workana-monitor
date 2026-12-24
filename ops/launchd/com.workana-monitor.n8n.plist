@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.workana-monitor.n8n</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>cd /Users/drfcozapata/Sites/Automations/workana-monitor &amp;&amp; set -a &amp;&amp; source .env &amp;&amp; set +a &amp;&amp; export N8N_USER_FOLDER="$PWD/.n8n" N8N_PORT=5678 N8N_HOST=127.0.0.1 N8N_LISTEN_ADDRESS=127.0.0.1 N8N_SECURE_COOKIE=false N8N_DIAGNOSTICS_ENABLED=false N8N_PERSONALIZATION_ENABLED=false GENERIC_TIMEZONE=America/Caracas TZ=America/Caracas NODES_EXCLUDE='[]' N8N_BLOCK_ENV_ACCESS_IN_NODE=false &amp;&amp; exec npm run n8n</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/drfcozapata/Sites/Automations/workana-monitor/logs/n8n.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/drfcozapata/Sites/Automations/workana-monitor/logs/n8n.err.log</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/drfcozapata/Sites/Automations/workana-monitor</string>
+</dict>
+</plist>

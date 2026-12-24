@@ -1,0 +1,189 @@
+{
+  "updatedAt": "2026-12-24T04:29:16.000Z",
+  "createdAt": "2026-12-24T04:27:48.515Z",
+  "id": "i7LxzstfjfXrQUZ0",
+  "name": "Workana — Resumen nocturno",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * *"
+            }
+          ]
+        }
+      },
+      "id": "d0e1f2a3-0011-4000-8000-000000000011",
+      "name": "Cada día 7:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "command": "node /Users/drfcozapata/Sites/Automations/workana-monitor/scripts/scan-workana.js --window=morning"
+      },
+      "id": "d0e1f2a3-0012-4000-8000-000000000012",
+      "name": "Escanear Workana",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.stdout;\nconst data = JSON.parse(raw);\nreturn (data.messages || []).map((message) => ({ json: { message } }));"
+      },
+      "id": "d0e1f2a3-0013-4000-8000-000000000013",
+      "name": "Preparar mensajes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_CHAT_ID }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "d0e1f2a3-0014-4000-8000-000000000014",
+      "name": "Enviar a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "0TkHI2QwaJ501kne",
+          "name": "Workana Monitor Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "node /Users/drfcozapata/Sites/Automations/workana-monitor/scripts/commit-run.js"
+      },
+      "id": "d0e1f2a3-0015-4000-8000-000000000015",
+      "name": "Confirmar envío",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ],
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Cada día 7:30": {
+      "main": [
+        [
+          {
+            "node": "Escanear Workana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escanear Workana": {
+      "main": [
+        [
+          {
+            "node": "Preparar mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar mensajes": {
+      "main": [
+        [
+          {
+            "node": "Enviar a Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar a Telegram": {
+      "main": [
+        [
+          {
+            "node": "Confirmar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Caracas",
+    "errorWorkflow": "KsAQwJbSHr4nYY1g"
+  },
+  "staticData": {
+    "node:Cada día 7:30": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "487e0cfb-e177-4df3-b27e-b78b727bbfa2",
+  "activeVersionId": "487e0cfb-e177-4df3-b27e-b78b727bbfa2",
+  "versionCounter": 2,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-24T04:27:48.517Z",
+      "createdAt": "2026-12-24T04:27:48.517Z",
+      "role": "workflow:owner",
+      "workflowId": "i7LxzstfjfXrQUZ0",
+      "projectId": "P5HEyHZrjFpYBsVx",
+      "project": {
+        "updatedAt": "2026-12-24T04:24:59.888Z",
+        "createdAt": "2026-12-24T04:20:57.202Z",
+        "id": "P5HEyHZrjFpYBsVx",
+        "name": "Francisco Zapata <admin@workana-monitor.local>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "d98df3c4-8dba-4053-9593-a33f7980d4c9"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}

@@ -69,8 +69,23 @@ async function main() {
     process.env.WORKANA_DATA_DIR ||
     path.join(projectRoot, "data");
 
-  if (!["hour", "morning", "init"].includes(windowName)) {
-    throw new Error("Usa --window=hour|morning|init");
+  if (!["hour", "morning", "init", "custom"].includes(windowName)) {
+    throw new Error("Usa --window=hour|morning|init|custom");
+  }
+
+  let since = null;
+  if (windowName === "custom") {
+    const sinceArg = arg("since");
+    if (!sinceArg) {
+      throw new Error("La ventana custom requiere --since=<fecha ISO>");
+    }
+    since = new Date(sinceArg);
+    if (Number.isNaN(since.getTime())) {
+      throw new Error(`--since inválido: ${sinceArg}`);
+    }
+    if (since.getTime() > Date.now()) {
+      throw new Error("--since no puede estar en el futuro");
+    }
   }
 
   const now = new Date();
@@ -119,6 +134,7 @@ async function main() {
     window: windowName,
     now,
     runStart,
+    since,
   });
   pruneState(state, now);
 
@@ -126,6 +142,7 @@ async function main() {
     projects: candidates,
     window: windowName,
     now,
+    since,
   });
   const runId = `${now.toISOString().replace(/[:.]/g, "-")}-${windowName}`;
 
@@ -155,6 +172,7 @@ async function main() {
     projects: candidates.map(serializeProject),
     messages,
     dryRun,
+    ...(since ? { since: since.toISOString() } : {}),
   };
   process.stdout.write(JSON.stringify(result));
 }

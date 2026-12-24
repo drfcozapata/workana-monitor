@@ -65,6 +65,7 @@ export function formatMessages({
   projects,
   window = "hour",
   now = new Date(),
+  since = null,
   maxLength = TELEGRAM_MAX_LENGTH,
 }) {
   if (!Array.isArray(projects) || projects.length === 0) return [];
@@ -73,12 +74,16 @@ export function formatMessages({
     projects.some((project) => project.area === area.label),
   ).length;
   const isMorning = window === "morning";
+  const sinceDate = since ? new Date(since) : null;
+  const isCustom = window === "custom" && sinceDate && !Number.isNaN(sinceDate.getTime());
   const heading = isMorning
     ? `🌙 <b>Resumen nocturno</b> — ${formatDisplayDate(now)}`
     : `🗂 <b>Proyectos nuevos</b> — ${formatDisplayDate(now)}`;
   const subtitle = isMorning
     ? "Proyectos publicados entre las 7:00 p.m. y las 7:00 a.m."
-    : `${projects.length} ${projects.length === 1 ? "proyecto" : "proyectos"} en ${areasCount} ${areasCount === 1 ? "área" : "áreas"}`;
+    : isCustom
+      ? `Proyectos publicados desde el ${formatDisplayDate(sinceDate)}`
+      : `${projects.length} ${projects.length === 1 ? "proyecto" : "proyectos"} en ${areasCount} ${areasCount === 1 ? "área" : "áreas"}`;
   const firstHeader = `${heading}\n<i>${subtitle}</i>`;
 
   const blocks = [];

@@ -64,11 +64,25 @@ async function extractCards(page) {
 
 async function assertNotChallenged(page, url, areaLabel) {
   const title = await page.title();
+  const selectorCount = await page
+    .locator(
+      "#challenge-form, #challenge-stage, #cf-challenge-running, iframe[src*='challenges.cloudflare.com']",
+    )
+    .count();
+  let bodyText = "";
+  if (!/just a moment/i.test(title) && selectorCount === 0) {
+    try {
+      bodyText = await page.locator("body").innerText({ timeout: 2000 });
+    } catch {
+      // La página puede estar navegando; el chequeo de tarjetas fallará luego.
+    }
+  }
   const hasChallenge =
     /just a moment/i.test(title) ||
-    (await page
-      .locator("#challenge-form, iframe[src*='challenges.cloudflare.com']")
-      .count()) > 0;
+    selectorCount > 0 ||
+    /(verificaci[oó]n de seguridad|checking your browser before accessing|attention required!\s*\|\s*cloudflare|enable javascript and cookies to continue|este sitio web utiliza un servicio de seguridad para protegerse contra bots)/i.test(
+      bodyText,
+    );
   if (hasChallenge) {
     throw new Error(
       `Cloudflare bloqueó la navegación en ${areaLabel} (${url}). Si persiste, ejecuta con WORKANA_HEADLESS=false o vuelve a iniciar sesión con \`npm run login\`.`,
@@ -76,27 +90,36 @@ async function assertNotChallenged(page, url, areaLabel) {
   }
 }
 
+async function loadCategoryPage(page, area, pageNumber, url) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForTimeout(400 + Math.floor(Math.random() * 300));
+      await assertNotChallenged(page, url, area.label);
+      const cards = await extractCards(page);
+      if (cards.length > 0 || pageNumber > 1) return cards;
+      const snippet = (await page.locator("body").innerText())
+        .replace(/\s+/g, " ")
+        .slice(0, 250);
+      lastError = new Error(
+        `No se encontraron proyectos en ${area.label} (${url}). Revisa la sesión de Workana. Vista: ${snippet}`,
+      );
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 2) await sleep(1200);
+  }
+  throw lastError;
+}
+
 async function scrapeArea(page, area, { now, isKnown }) {
   const collected = [];
   const limit = maxPages();
   for (let pageNumber = 1; pageNumber <= limit; pageNumber += 1) {
     const url = areaUrl(area.slug, pageNumber);
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
-    await page.waitForTimeout(300 + Math.floor(Math.random() * 200));
-    await assertNotChallenged(page, url, area.label);
-
-    const cards = await extractCards(page);
-    if (cards.length === 0) {
-      if (pageNumber === 1) {
-        const snippet = (await page.locator("body").innerText())
-          .replace(/\s+/g, " ")
-          .slice(0, 250);
-        throw new Error(
-          `No se encontraron proyectos en ${area.label} (${url}). Revisa la sesión de Workana. Vista: ${snippet}`,
-        );
-      }
-      break;
-    }
+    const cards = await loadCategoryPage(page, area, pageNumber, url);
+    if (cards.length === 0) break;
 
     let anyUnknownOnPage = false;
     let addedOnPage = 0;

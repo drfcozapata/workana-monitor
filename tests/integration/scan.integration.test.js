@@ -56,6 +56,15 @@ const FIXTURES = {
       client: "Luis Gómez",
       country: "México",
     }),
+    card({
+      slug: "proyecto-viejo",
+      title: "Proyecto Viejo",
+      date: "Publicado: Hace 2 semanas",
+      bids: "Propuestas: 10",
+      budget: "USD 300 - 500",
+      client: "Pedro Antiguo",
+      country: "Perú",
+    }),
   ],
   "design-multimedia": [
     card({
@@ -86,6 +95,8 @@ let baseUrl;
 let dataDir;
 let profileDir;
 let previousEnv;
+let failFirstItPage = false;
+let challengeMode = false;
 
 function startServer() {
   return new Promise((resolve) => {
@@ -96,8 +107,25 @@ function startServer() {
         res.end("not found");
         return;
       }
+      if (challengeMode) {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>www.workana.com</title></head>
+          <body><h1>www.workana.com</h1>
+          <p>Verificación de seguridad en curso</p>
+          <p>Este sitio web utiliza un servicio de seguridad para protegerse contra bots maliciosos.</p>
+          <p>Ray ID: fixture123</p></body></html>`);
+        return;
+      }
       const category = url.searchParams.get("category");
       const page = Number(url.searchParams.get("page") || "1");
+      if (failFirstItPage && category === "it-programming" && page === 1) {
+        failFirstItPage = false;
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(
+          '<!doctype html><html><body><div class="no-results">Sin proyectos</div></body></html>',
+        );
+        return;
+      }
       const cards = page === 1 ? FIXTURES[category] || [] : [];
       const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Workana Fixture</title></head>
         <body>
@@ -135,8 +163,10 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  failFirstItPage = false;
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "workana-it-data-"));
   profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "workana-it-profile-"));
+  challengeMode = false;
   process.env.WORKANA_BASE_URL = baseUrl;
   process.env.WORKANA_PROFILE_DIR = profileDir;
   process.env.WORKANA_HEADLESS = "true";
@@ -146,6 +176,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  challengeMode = false;
   fs.rmSync(dataDir, { recursive: true, force: true });
   fs.rmSync(profileDir, { recursive: true, force: true });
 });
@@ -221,6 +252,27 @@ describe("integración Playwright + fixture local", () => {
   );
 
   it(
+    "reintenta la carga de una categoría que llega vacía antes de fallar",
+    async () => {
+      failFirstItPage = true;
+      const context = await launchPersistent({ headless: true });
+      try {
+        const page = context.pages()[0] || (await context.newPage());
+        const projects = await scrapeAll({
+          page,
+          now: new Date(),
+          isKnown: () => false,
+        });
+        expect(projects).toHaveLength(4);
+        expect(projects.some((p) => p.slug === "proyecto-alfa")).toBe(true);
+      } finally {
+        await context.close();
+      }
+    },
+    45000,
+  );
+
+  it(
     "flujo CLI: escanea, genera mensajes, confirma envío y no duplica en la segunda hora",
     async () => {
       const first = await runCli("scripts/scan-workana.js", ["--window=hour"]);
@@ -280,6 +332,39 @@ describe("integración Playwright + fixture local", () => {
       const hour = await runCli("scripts/scan-workana.js", ["--window=hour"]);
       expect(hour.count).toBe(0);
       expect(hour.messages).toEqual([]);
+    },
+    90000,
+  );
+
+  it(
+    "detecta el desafío de Cloudflare con un error claro",
+    async () => {
+      challengeMode = true;
+      const context = await launchPersistent({ headless: true });
+      try {
+        const page = context.pages()[0] || (await context.newPage());
+        await expect(
+          scrapeAll({ page, now: new Date(), isKnown: () => false }),
+        ).rejects.toThrow(/Cloudflare/);
+      } finally {
+        challengeMode = false;
+        await context.close();
+      }
+    },
+    45000,
+  );
+
+  it(
+    "flujo CLI custom incluye proyectos publicados desde --since",
+    async () => {
+      const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const custom = await runCli("scripts/scan-workana.js", [
+        "--window=custom",
+        `--since=${since}`,
+      ]);
+      expect(custom.window).toBe("custom");
+      expect(custom.count).toBe(4);
+      expect(custom.messages.join("\n")).toContain("desde el");
     },
     90000,
   );

@@ -57,12 +57,38 @@ export function parseRelativeDate(text, now = new Date()) {
   if (/^hace\s+una\s+hora/.test(normalized)) {
     return new Date(now.getTime() - 3600000);
   }
+  if (/^hace\s+media\s+hora/.test(normalized)) {
+    return new Date(now.getTime() - 30 * 60000);
+  }
+  if (/^hace\s+una\s+semana/.test(normalized)) {
+    return new Date(now.getTime() - 7 * 86400000);
+  }
+  match = normalized.match(/^hace\s+(\d+)\s+semanas?/);
+  if (match) {
+    return new Date(now.getTime() - Number(match[1]) * 7 * 86400000);
+  }
+  if (/^hace\s+un\s+mes\b/.test(normalized)) {
+    return new Date(now.getTime() - 30 * 86400000);
+  }
+  match = normalized.match(/^hace\s+(\d+)\s+mes(?:es)?\b/);
+  if (match) {
+    return new Date(now.getTime() - Number(match[1]) * 30 * 86400000);
+  }
+  if (/^hace\s+un\s+a[nñ]o\b/.test(normalized)) {
+    return new Date(now.getTime() - 365 * 86400000);
+  }
+  match = normalized.match(/^hace\s+(\d+)\s+a[nñ]os?\b/);
+  if (match) {
+    return new Date(now.getTime() - Number(match[1]) * 365 * 86400000);
+  }
   if (/^ayer\b/.test(normalized)) {
+    // En Workana "Ayer" aparece para proyectos con más de ~16 h: se aproxima
+    // a las 08:00 del día anterior para dejarlo fuera de la ventana 19:00-07:00.
     return new Date(
       now.getFullYear(),
       now.getMonth(),
       now.getDate() - 1,
-      20,
+      8,
       0,
       0,
       0,

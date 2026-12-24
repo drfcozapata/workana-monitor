@@ -120,17 +120,49 @@ export function markInitialized(state, projects, now = new Date()) {
   state.meta.initializedAt = nowIso;
 }
 
-export function selectWindow({ state, window, now = new Date(), runStart = now }) {
+export function selectWindow({
+  state,
+  window,
+  now = new Date(),
+  runStart = now,
+  since = null,
+}) {
   const candidates = [];
   const nowMs = now.getTime();
   const runStartMs = new Date(runStart).getTime();
+  const nowIso = now.toISOString();
+  let customStartMs = null;
+  if (window === "custom") {
+    customStartMs = new Date(since).getTime();
+    if (!Number.isFinite(customStartMs)) {
+      throw new Error("La ventana custom requiere un --since válido");
+    }
+  }
 
   for (const project of Object.values(state.projects)) {
     if (project.status !== "pending") continue;
     const seenBeforeThisRun =
       new Date(project.firstSeenAt).getTime() < runStartMs - 1000;
 
-    if (window === "hour") {
+    if (window === "custom") {
+      if (seenBeforeThisRun) {
+        candidates.push(project);
+        continue;
+      }
+      const publishedMs = project.publishedAt
+        ? new Date(project.publishedAt).getTime()
+        : null;
+      if (
+        publishedMs !== null &&
+        publishedMs >= customStartMs &&
+        publishedMs <= nowMs + 5 * 60 * 1000
+      ) {
+        candidates.push(project);
+      } else {
+        project.status = "ignored";
+        project.ignoredAt = nowIso;
+      }
+    } else if (window === "hour") {
       const last = state.meta.lastHourlyRunAt
         ? new Date(state.meta.lastHourlyRunAt)
         : null;
@@ -189,8 +221,12 @@ export function selectWindow({ state, window, now = new Date(), runStart = now }
     }
   }
 
-  if (window === "hour") state.meta.lastHourlyRunAt = now.toISOString();
-  if (window === "morning") state.meta.lastMorningRunAt = now.toISOString();
+  if (window === "hour") state.meta.lastHourlyRunAt = nowIso;
+  if (window === "morning") state.meta.lastMorningRunAt = nowIso;
+  if (window === "custom") {
+    state.meta.lastHourlyRunAt = nowIso;
+    if (!state.meta.initializedAt) state.meta.initializedAt = nowIso;
+  }
   return candidates;
 }
 
