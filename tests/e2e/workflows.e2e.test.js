@@ -20,8 +20,8 @@ function nodeByType(workflow, type) {
 
 describe("E2E configuración de workflows n8n", () => {
   for (const [file, windowName, expression] of [
-    ["workana-hourly.json", "hour", "0 8-19 * * *"],
-    ["workana-morning.json", "morning", "30 7 * * *"],
+    ["workana-hourly.json", "hour", "0 9-19 * * *"],
+    ["workana-morning.json", "morning", "30 8 * * *"],
   ]) {
     it(`${file} programa ${expression} y escanea --window=${windowName}`, () => {
       const workflow = readWorkflow(file);

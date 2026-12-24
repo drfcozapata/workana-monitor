@@ -13,13 +13,13 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "30 7 * * *"
+              "expression": "30 8 * * *"
             }
           ]
         }
       },
       "id": "d0e1f2a3-0011-4000-8000-000000000011",
-      "name": "Cada día 7:30",
+      "name": "Cada día 8:30",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -93,17 +93,6 @@
     }
   ],
   "connections": {
-    "Cada día 7:30": {
-      "main": [
-        [
-          {
-            "node": "Escanear Workana",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Escanear Workana": {
       "main": [
         [
@@ -136,6 +125,17 @@
           }
         ]
       ]
+    },
+    "Cada día 8:30": {
+      "main": [
+        [
+          {
+            "node": "Escanear Workana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -144,7 +144,7 @@
     "errorWorkflow": "KsAQwJbSHr4nYY1g"
   },
   "staticData": {
-    "node:Cada día 7:30": {
+    "node:Cada día 8:30": {
       "recurrenceRules": [
         null
       ],

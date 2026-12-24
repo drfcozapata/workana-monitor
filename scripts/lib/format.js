@@ -80,7 +80,7 @@ export function formatMessages({
     ? `🌙 <b>Resumen nocturno</b> — ${formatDisplayDate(now)}`
     : `🗂 <b>Proyectos nuevos</b> — ${formatDisplayDate(now)}`;
   const subtitle = isMorning
-    ? "Proyectos publicados entre las 7:00 p.m. y las 7:00 a.m."
+    ? "Proyectos publicados entre las 7:00 p.m. de ayer y el momento del resumen."
     : isCustom
       ? `Proyectos publicados desde el ${formatDisplayDate(sinceDate)}`
       : `${projects.length} ${projects.length === 1 ? "proyecto" : "proyectos"} en ${areasCount} ${areasCount === 1 ? "área" : "áreas"}`;

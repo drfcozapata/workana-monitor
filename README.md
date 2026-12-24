@@ -8,10 +8,10 @@ Avisos por Telegram de proyectos nuevos publicados en Workana en:
 
 ## Horario (America/Caracas)
 
-- Cada hora entre las 8:00 y las 19:00: proyectos nuevos desde la ejecución anterior.
-- 7:30 a.m.: resumen de proyectos publicados entre las 7:00 p.m. y las 7:00 a.m.
+- Cada hora entre las 9:00 y las 19:00: proyectos nuevos desde la ejecución anterior.
+- 8:30 a.m.: primer resumen del día con los proyectos publicados entre las 7:00 p.m. de ayer y el momento del despertar/ejecución.
 - Si no hay proyectos nuevos, no se envía mensaje.
-- Los proyectos publicados entre las 7:00 y las 7:30 a.m. se incluyen en la ejecución de las 8:00.
+- Los proyectos publicados entre las 8:30 y las 9:00 a.m. se incluyen en la ejecución de las 9:00.
 
 ## Requisitos
 
@@ -79,8 +79,8 @@ Genera `data/pending.json` y los mensajes en JSON; luego se envían y se confirm
 
 n8n corre como LaunchAgent (`~/Library/LaunchAgents/com.workana-monitor.n8n.plist`) que carga `.env` (de ahí toma `TELEGRAM_CHAT_ID` para los nodos Telegram) y usa `NODES_EXCLUDE=[]` y `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` (n8n 2.x deshabilita por defecto el nodo Execute Command y el acceso a `$env`), y ejecuta:
 
-- `Workana — Resumen horario` (`0 8-19 * * *`, America/Caracas)
-- `Workana — Resumen nocturno` (`30 7 * * *`, America/Caracas)
+- `Workana — Resumen horario` (`0 9-19 * * *`, America/Caracas)
+- `Workana — Resumen nocturno` (`30 8 * * *`, America/Caracas; primer resumen del día)
 - `Workana — Alerta de error` (se dispara si falla un flujo)
 
 El flujo `Workana — Alerta de error` debe estar **activo** en n8n (n8n 2.x no ejecuta un flujo de error inactivo).
@@ -94,10 +94,10 @@ launchctl print gui/$(id -u)/com.workana-monitor.n8n
 tail -f logs/n8n.err.log
 ```
 
-Para despertar la Mac antes del resumen nocturno (requiere contraseña de administrador):
+Para despertar la Mac a las 8:30 a.m. y disparar el primer resumen del día (requiere contraseña de administrador):
 
 ```bash
-sudo pmset repeat wakeorpoweron MTWRFSU 07:20:00
+sudo pmset repeat wakeorpoweron MTWRFSU 08:30:00
 pmset -g sched
 ```
 
@@ -107,7 +107,7 @@ pmset -g sched
 - `data/pending.json`: proyectos en espera de confirmación de Telegram.
 - Si falla un envío, los proyectos quedan pendientes y se reintentan en la siguiente ejecución.
 - Si la sesión de Workana caduca: ejecutar `npm run login` de nuevo.
-- Si la Mac está apagada a las 7:30, el resumen se envía cuando se encienda e inicie sesión.
+- Si la Mac está apagada a las 8:30, el resumen se envía cuando se encienda e inicie sesión (y cubre desde las 19:00 del día anterior hasta el momento de la ejecución).
 - Los proyectos publicados fuera de la ventana (por ejemplo, destacados viejos) se marcan como ignorados y no se envían.
 
 ## Seguridad

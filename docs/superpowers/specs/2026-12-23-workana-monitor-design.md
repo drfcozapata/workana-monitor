@@ -5,13 +5,13 @@ Estado: aprobado (pendiente de revisión final del spec)
 
 ## 1. Objetivo
 
-Avisar por Telegram, cada hora entre las 8:00 a.m. y las 7:00 p.m. (America/Caracas), sobre los proyectos nuevos publicados en Workana en tres áreas:
+Avisar por Telegram, cada hora entre las 9:00 a.m. y las 7:00 p.m. (America/Caracas), sobre los proyectos nuevos publicados en Workana en tres áreas:
 
 - Programación y Tecnología
 - Diseño y Multimedia
 - Redacción y Traducción
 
-A las 7:30 a.m. se envía un resumen adicional con los proyectos publicados entre las 7:00 p.m. del día anterior y las 7:00 a.m. del día actual.
+A las 8:30 a.m. se envía el primer resumen del día con los proyectos publicados desde las 7:00 p.m. del día anterior hasta el momento del despertar/ejecución.
 
 Cada proyecto debe mostrarse con:
 
@@ -41,8 +41,8 @@ Cada proyecto debe mostrarse con:
 ┌────────────────────────────── Mac del usuario ──────────────────────────────┐
 │                                                                             │
 │  launchd ──► n8n local (127.0.0.1:5678)                                     │
-│               ├── Workflow "Resumen horario" (cron 0 8-19 * * *)            │
-│               ├── Workflow "Resumen nocturno" (cron 30 7 * * *)             │
+│               ├── Workflow "Resumen horario" (cron 0 9-19 * * *)            │
+│               ├── Workflow "Resumen nocturno" (cron 30 8 * * *)             │
 │               └── Workflow "Alerta de error" (Error Trigger)                │
 │                         │                                                    │
 │                         ├─ Execute Command: scripts/scan-workana.js          │
@@ -104,7 +104,7 @@ Reglas de extracción:
 - Las 3 categorías se consultan por separado para etiquetar correctamente el área.
 - Se recorren páginas (`&page=N`) hasta encontrar solo proyectos ya notificados o más antiguos que la ventana máxima (12 h nocturnas), con un tope de seguridad de 5 páginas por categoría.
 - Los proyectos destacados antiguos que aparecen arriba se descartan por estado/antigüedad.
-- El parseo de fecha relativa se hace contra el reloj local (`America/Caracas`) y se guarda tanto el texto original como una estimación `publishedAt`. "Ayer" se aproxima a las 08:00 del día anterior (en Workana aparece para proyectos de más de ~16 h, fuera de la ventana 19:00-07:00); el estado de deduplicación evita cualquier duplicado.
+- El parseo de fecha relativa se hace contra el reloj local (`America/Caracas`) y se guarda tanto el texto original como una estimación `publishedAt`. "Ayer" se aproxima a las 08:00 del día anterior (en Workana aparece para proyectos de más de ~16 h, fuera de la ventana 19:00-08:30); el estado de deduplicación evita cualquier duplicado.
 
 ## 5. Estado y ventana de tiempo
 
@@ -139,7 +139,7 @@ Reglas:
 - ID único = slug de la URL del proyecto.
 - Un proyecto es candidato si no existe en `state.projects` o existe con `notifiedAt: null`.
 - **Resumen horario**: candidatos de todas las áreas. Se envía un mensaje combinado.
-- **Resumen nocturno (7:30 a.m.)**: candidatos nuevos con fecha de publicación estimada entre las 19:00 del día anterior y las 07:00 del día actual. Los publicados entre las 07:00 y las 07:30 quedan pendientes para la ejecución de las 8:00. Los proyectos anteriores a las 19:00 que aparezcan como destacados se marcan como ignorados para no enviarlos.
+- **Resumen matutino (8:30 a.m.)**: candidatos nuevos con fecha de publicación estimada entre las 19:00 del día anterior y el momento de la ejecución (8:30 a.m.). Los proyectos anteriores a las 19:00 que aparezcan como destacados se marcan como ignorados para no enviarlos. Los publicados después de la ejecución quedan pendientes para la siguiente hora (9:00).
 - **Ventana manual `custom`** (`--window=custom --since=<ISO>`): para análisis puntuales como el primero; incluye los proyectos nuevos publicados desde `--since` hasta ahora, ignora los anteriores y deja `lastHourlyRunAt` en el momento de la ejecución para que la siguiente hora continúe desde ahí.
 - **Sin candidatos**: no se envía mensaje; la ejecución termina exitosa y se registra en logs.
 - **Commit**: el flujo llama a `commit-run.js <runId>` solo después de que Telegram confirme el envío. Así, si falla Telegram o n8n, los proyectos siguen pendientes para el siguiente intento.
@@ -151,17 +151,17 @@ Cron de n8n (zona `America/Caracas`):
 
 | Workflow | Expresión | Ejecuciones |
 |----------|-----------|-------------|
-| Horario | `0 8-19 * * *` | 8:00, 9:00, … 19:00 (12 veces/día) |
-| Nocturno | `30 7 * * *` | 7:30 a.m. |
+| Horario | `0 9-19 * * *` | 9:00, 10:00, … 19:00 (11 veces/día) |
+| Matutino (nocturno) | `30 8 * * *` | 8:30 a.m. |
 
 Consideraciones:
 
-- Los proyectos publicados entre 7:00 y 8:00 a.m. entran en la ejecución de las 8:00.
-- El resumen nocturno cubre estrictamente 7:00 p.m. – 7:00 a.m.; los publicados entre 7:00 y 7:30 a.m. entran en la ejecución de las 8:00.
-- `pmset repeat wakeorpoweron` a las 7:20 a.m. (requiere `sudo`) para despertar la Mac antes del resumen nocturno.
+- El resumen matutino cubre desde las 7:00 p.m. del día anterior hasta el momento de la ejecución (8:30 a.m.).
+- Los proyectos publicados entre las 8:30 y las 9:00 a.m. entran en la ejecución de las 9:00.
+- `pmset repeat wakeorpoweron` a las 8:30 a.m. (requiere `sudo`) para despertar la Mac y disparar el primer resumen del día.
 - `launchd` LaunchAgent para iniciar n8n al iniciar sesión y reiniciarlo si cae.
-- Si la Mac está apagada a las 7:30, el resumen se envía al encenderla/iniciar sesión, con los proyectos aún no notificados.
-- El usuario es responsable de mantener la Mac conectada y con sesión iniciada para la ejecución de las 7:30 a.m.
+- Si la Mac está apagada a las 8:30, el resumen se envía al encenderla/iniciar sesión, con los proyectos aún no notificados; si se ejecuta más tarde, cubre hasta ese momento.
+- El usuario es responsable de mantener la Mac conectada y con sesión iniciada para la ejecución de las 8:30 a.m.
 
 ## 7. Formato de los mensajes
 
@@ -184,7 +184,7 @@ Ejemplo horario:
 ...
 ```
 
-Ejemplo nocturno: encabezado `🌙 <b>Resumen nocturno — 24 dic, 7:30 a.m.</b>` y subtítulo `Proyectos publicados entre las 7:00 p.m. y las 7:00 a.m.`.
+Ejemplo matutino: encabezado `🌙 <b>Resumen nocturno — 24 dic, 8:30 a.m.</b>` y subtítulo `Proyectos publicados entre las 7:00 p.m. de ayer y el momento del resumen.`.
 
 - El nombre del cliente se escapa para HTML.
 - Si no hay presupuesto visible: `No especificado`.
@@ -260,13 +260,13 @@ Scripts npm previstos:
    - Simular fallo de Telegram y confirmar que los proyectos quedan pendientes.
 4. **Programación**:
    - Verificar próxima ejecución en n8n y que `launchd` mantiene el proceso.
-   - Configurar `pmset` y validar que la Mac despierta a las 7:20 a.m. (prueba controlada).
+   - Configurar `pmset` y validar que la Mac despierta a las 8:30 a.m. (prueba controlada).
 
 ## 11. Criterios de aceptación
 
-- [ ] Cada hora entre 8:00 y 19:00 (America/Caracas) se evalúan las 3 categorías y, si hay proyectos nuevos, llega un mensaje de Telegram con título+enlace, presupuesto, propuestas y cliente.
+- [ ] Cada hora entre 9:00 y 19:00 (America/Caracas) se evalúan las 3 categorías y, si hay proyectos nuevos, llega un mensaje de Telegram con título+enlace, presupuesto, propuestas y cliente.
 - [ ] Si no hay proyectos nuevos, no se envía mensaje.
-- [ ] A las 7:30 a.m. llega un único resumen con los proyectos publicados entre 19:00 y 07:00, sin duplicar los ya enviados y sin enviar nada si no hay proyectos.
+- [ ] A las 8:30 a.m. llega un único primer resumen con los proyectos publicados entre las 19:00 del día anterior y el momento del despertar/ejecución, sin duplicar los ya enviados y sin enviar nada si no hay proyectos.
 - [ ] No hay proyectos repetidos entre resúmenes.
 - [ ] Un fallo de Workana o Telegram no pierde proyectos; se reintenta en la siguiente ejecución y se avisa del error.
 - [ ] El repo no contiene tokens, cookies ni datos de sesión.

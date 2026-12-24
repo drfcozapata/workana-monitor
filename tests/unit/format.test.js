@@ -83,7 +83,7 @@ describe("formatMessages", () => {
       now: new Date(Date.UTC(2026, 11, 24, 11, 30, 0)),
     });
     expect(msg).toContain("Resumen nocturno");
-    expect(msg).toContain("7:00 p.m. y las 7:00 a.m.");
+    expect(msg).toContain("7:00 p.m. de ayer y el momento del resumen");
   });
 
   it("usa subtítulo con la fecha de inicio en ventana custom", () => {

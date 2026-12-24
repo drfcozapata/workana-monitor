@@ -192,16 +192,7 @@ export function selectWindow({
         0,
         0,
       ).getTime();
-      const end = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        7,
-        0,
-        0,
-        0,
-      ).getTime();
-      const endWithTolerance = end + 5 * 60 * 1000;
+      const endWithTolerance = nowMs + 5 * 60 * 1000;
 
       if (seenBeforeThisRun) {
         candidates.push(project);

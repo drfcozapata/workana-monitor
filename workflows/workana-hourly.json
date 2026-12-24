@@ -13,13 +13,13 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 8-19 * * *"
+              "expression": "0 9-19 * * *"
             }
           ]
         }
       },
       "id": "d0e1f2a3-0001-4000-8000-000000000001",
-      "name": "Cada hora 8-19",
+      "name": "Cada hora 9-19",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -93,17 +93,6 @@
     }
   ],
   "connections": {
-    "Cada hora 8-19": {
-      "main": [
-        [
-          {
-            "node": "Escanear Workana",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Escanear Workana": {
       "main": [
         [
@@ -136,6 +125,17 @@
           }
         ]
       ]
+    },
+    "Cada hora 9-19": {
+      "main": [
+        [
+          {
+            "node": "Escanear Workana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -144,7 +144,7 @@
     "errorWorkflow": "KsAQwJbSHr4nYY1g"
   },
   "staticData": {
-    "node:Cada hora 8-19": {
+    "node:Cada hora 9-19": {
       "recurrenceRules": [
         null
       ],

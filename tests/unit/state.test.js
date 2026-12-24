@@ -170,15 +170,17 @@ describe("selectWindow hour", () => {
 });
 
 describe("selectWindow morning", () => {
-  it("incluye la ventana 19:00-07:00 y deja pendientes los posteriores a las 07:00", () => {
-    const now = new Date(2026, 11, 24, 7, 30, 0);
+  it("incluye desde las 19:00 del día anterior hasta la hora del despertar (08:30)", () => {
+    const now = new Date(2026, 11, 24, 8, 30, 0);
     const state = emptyState();
     registerProjects(
       state,
       [
         makeProject("anoche", new Date(2026, 11, 23, 21, 0, 0).getTime()),
         makeProject("tarde", new Date(2026, 11, 23, 18, 30, 0).getTime()),
-        makeProject("manana", new Date(2026, 11, 24, 7, 10, 0).getTime()),
+        makeProject("madrugada", new Date(2026, 11, 24, 2, 0, 0).getTime()),
+        makeProject("manana", new Date(2026, 11, 24, 8, 10, 0).getTime()),
+        makeProject("futuro", new Date(2026, 11, 24, 8, 40, 0).getTime()),
       ],
       now,
     );
@@ -188,38 +190,46 @@ describe("selectWindow morning", () => {
       now,
       runStart: now,
     });
-    expect(candidates.map((p) => p.slug)).toEqual(["anoche"]);
+    expect(candidates.map((p) => p.slug)).toEqual([
+      "anoche",
+      "madrugada",
+      "manana",
+    ]);
     expect(state.projects.tarde.status).toBe("ignored");
-    expect(state.projects.manana.status).toBe("pending");
+    expect(state.projects.futuro.status).toBe("pending");
     expect(state.meta.lastMorningRunAt).toBe(now.toISOString());
   });
 
-  it("en la siguiente hora incluye el pendiente de las 07:10", () => {
-    const morning = new Date(2026, 11, 24, 7, 30, 0);
-    const hour = new Date(2026, 11, 24, 8, 0, 0);
+  it("no duplica en la hora siguiente los proyectos ya enviados por el resumen matutino", () => {
+    const morning = new Date(2026, 11, 24, 8, 30, 0);
+    const hour = new Date(2026, 11, 24, 9, 0, 0);
     const state = emptyState();
     registerProjects(
       state,
-      [makeProject("manana", new Date(2026, 11, 24, 7, 10, 0).getTime())],
+      [makeProject("manana", new Date(2026, 11, 24, 8, 10, 0).getTime())],
       morning,
     );
-    selectWindow({
+    const morningCandidates = selectWindow({
       state,
       window: "morning",
       now: morning,
       runStart: morning,
     });
+    expect(morningCandidates.map((p) => p.slug)).toEqual(["manana"]);
+    for (const project of morningCandidates) {
+      project.status = "sent";
+    }
     const candidates = selectWindow({
       state,
       window: "hour",
       now: hour,
       runStart: hour,
     });
-    expect(candidates.map((p) => p.slug)).toEqual(["manana"]);
+    expect(candidates).toEqual([]);
   });
 
   it("incluye un proyecto de 'Ayer' aproximado a las 08:00", () => {
-    const now = new Date(2026, 11, 24, 7, 30, 0);
+    const now = new Date(2026, 11, 24, 8, 30, 0);
     const state = emptyState();
     registerProjects(
       state,
