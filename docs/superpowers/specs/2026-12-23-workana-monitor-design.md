@@ -56,7 +56,8 @@ Cada proyecto debe mostrarse con:
 │                         │       ▼                                            │
 │                         │   data/state.json + data/pending/<runId>.json      │
 │                         │                                                    │
-│                         ├─ Code node: agrupa y formatea mensaje(s)           │
+│                         ├─ Code node: convierte los mensajes renderizados        │
+│                         │  por el script en items para Telegram                  │
 │                         ├─ Telegram node: sendMessage (partido si >4096)     │
 │                         └─ Execute Command: scripts/commit-run.js <runId>    │
 │                                   (marca enviados solo si Telegram respondió)│
@@ -103,8 +104,7 @@ Reglas de extracción:
 - Las 3 categorías se consultan por separado para etiquetar correctamente el área.
 - Se recorren páginas (`&page=N`) hasta encontrar solo proyectos ya notificados o más antiguos que la ventana máxima (12 h nocturnas), con un tope de seguridad de 5 páginas por categoría.
 - Los proyectos destacados antiguos que aparecen arriba se descartan por estado/antigüedad.
-- El parseo de fecha relativa se hace contra el reloj local (`America/Caracas`) y se guarda tanto el texto original como una estimación `publishedAt`.
-- Para fechas ambiguas ("Ayer") no notificados, se valida la fecha en la página de detalle si es necesario para decidir si entra en la ventana.
+- El parseo de fecha relativa se hace contra el reloj local (`America/Caracas`) y se guarda tanto el texto original como una estimación `publishedAt`. "Ayer" se aproxima a las 20:00 del día anterior para decidir la ventana; el estado de deduplicación evita cualquier duplicado.
 
 ## 5. Estado y ventana de tiempo
 
@@ -139,7 +139,7 @@ Reglas:
 - ID único = slug de la URL del proyecto.
 - Un proyecto es candidato si no existe en `state.projects` o existe con `notifiedAt: null`.
 - **Resumen horario**: candidatos de todas las áreas. Se envía un mensaje combinado.
-- **Resumen nocturno (7:30 a.m.)**: candidatos cuya fecha de publicación estimada esté entre las 19:00 del día anterior y las 07:00 del día actual; además se incluyen candidatos no notificados de ese rango aunque hayan quedado pendientes de una ejecución fallida. Si la Mac estuvo apagada y hay proyectos no notificados más antiguos, se incluyen una sola vez para no perderlos (indicando su fecha tal como aparece).
+- **Resumen nocturno (7:30 a.m.)**: candidatos nuevos con fecha de publicación estimada entre las 19:00 del día anterior y las 07:00 del día actual. Los publicados entre las 07:00 y las 07:30 quedan pendientes para la ejecución de las 8:00. Los proyectos anteriores a las 19:00 que aparezcan como destacados se marcan como ignorados para no enviarlos.
 - **Sin candidatos**: no se envía mensaje; la ejecución termina exitosa y se registra en logs.
 - **Commit**: el flujo llama a `commit-run.js <runId>` solo después de que Telegram confirme el envío. Así, si falla Telegram o n8n, los proyectos siguen pendientes para el siguiente intento.
 - Retención: se conservan los últimos 60 días en `state.json`; los más antiguos se podan en cada ejecución.
