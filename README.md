@@ -1,26 +1,26 @@
 # Workana Monitor
 
-Avisos por Telegram de proyectos nuevos publicados en Workana en:
+Telegram notifications for new projects published on Workana in:
 
-- Programación y Tecnología
-- Diseño y Multimedia
-- Redacción y Traducción
+- Programming & Technology
+- Design & Multimedia
+- Writing & Translation
 
-## Horario (America/Caracas)
+## Schedule (America/Caracas)
 
-- Cada hora entre las 9:00 y las 19:00: proyectos nuevos desde la ejecución anterior.
-- 8:30 a.m.: primer resumen del día con los proyectos publicados entre las 7:00 p.m. de ayer y el momento del despertar/ejecución.
-- Si no hay proyectos nuevos, no se envía mensaje.
-- Los proyectos publicados entre las 8:30 y las 9:00 a.m. se incluyen en la ejecución de las 9:00.
+- Every hour between 9:00 and 19:00: new projects since the previous run.
+- 8:30 a.m.: first summary of the day with projects published between 7:00 p.m. the day before and the wake-up/execution time.
+- If there are no new projects, no message is sent.
+- Projects published between 8:30 and 9:00 a.m. are included in the 9:00 run.
 
-## Requisitos
+## Requirements
 
-- macOS con Google Chrome instalado
-- Node.js 26 (probado con 26.13.0)
-- Cuenta de Telegram con el bot `@workana_monitor_drf_bot`
-- n8n local (`n8n@2.50.19`, incluido en `package.json`)
+- macOS with Google Chrome installed
+- Node.js 26 (tested with 26.13.0)
+- Telegram account with the `@workana_monitor_drf_bot` bot
+- Local n8n (`n8n@2.50.19`, included in `package.json`)
 
-## Instalación
+## Installation
 
 ```bash
 npm install
@@ -29,88 +29,88 @@ npm rebuild sqlite3 isolated-vm --foreground-scripts
 cp .env.example .env
 ```
 
-Completar en `.env`:
+Fill in `.env`:
 
-- `TELEGRAM_BOT_TOKEN`: token entregado por @BotFather.
-- `TELEGRAM_CHAT_ID`: chat donde se reciben los avisos.
+- `TELEGRAM_BOT_TOKEN`: token provided by @BotFather.
+- `TELEGRAM_CHAT_ID`: chat where the notifications are received.
 
-## Iniciar sesión en Workana (una vez)
+## Log in to Workana (once)
 
 ```bash
 npm run login
 ```
 
-Se abre Chrome con el perfil `~/.workana-monitor/chrome-profile`. Inicia sesión en Workana; el script detecta automáticamente la sesión y cierra la ventana.
+Chrome opens with the `~/.workana-monitor/chrome-profile` profile. Log in to Workana; the script automatically detects the session and closes the window.
 
-Si Cloudflare bloquea el modo headless, mantén `WORKANA_HEADLESS=false` en `.env` (en este Mac es necesario: el modo visible con el perfil persistente pasa la verificación).
+If Cloudflare blocks headless mode, keep `WORKANA_HEADLESS=false` in `.env` (required on this Mac: visible mode with the persistent profile passes verification).
 
-## Sembrar estado inicial
+## Seed the initial state
 
 ```bash
 npm run scan:init
 ```
 
-Marca los proyectos ya publicados como vistos sin enviar mensajes.
+Marks already published projects as seen without sending any messages.
 
-## Pruebas
+## Tests
 
 ```bash
-npm test                    # unitarias + integración + E2E de configuración
+npm test                    # unit + integration + configuration E2E
 npm run test:unit
 npm run test:integration
-RUN_TELEGRAM_E2E=1 npm run test:e2e   # verifica token/chat contra Telegram
-RUN_LIVE_E2E=1 npm run test:e2e       # scrapea Workana real con la sesión guardada
-npm run scan:dry            # escaneo real sin modificar data/
+RUN_TELEGRAM_E2E=1 npm run test:e2e   # verifies token/chat against Telegram
+RUN_LIVE_E2E=1 npm run test:e2e       # scrapes the real Workana with the saved session
+npm run scan:dry            # real scan without modifying data/
 ```
 
-Las pruebas de integración usan un servidor HTTP local con fixtures de Workana y Chrome real vía Playwright, sin tocar el sitio real ni el estado de producción.
+Integration tests use a local HTTP server with Workana fixtures and real Chrome via Playwright, without touching the real site or production state.
 
-## Escaneo manual de un rango
+## Manual scan of a time range
 
-Para una ejecución puntual (por ejemplo, el primer análisis desde una hora específica):
+For a one-off run (for example, the first analysis from a specific hour):
 
 ```bash
 node scripts/scan-workana.js --window=custom --since=2026-12-23T18:00:00-04:00
 ```
 
-Genera `data/pending.json` y los mensajes en JSON; luego se envían y se confirma con `npm run commit-run`.
+Generates `data/pending.json` and the messages in JSON; they are then sent and confirmed with `npm run commit-run`.
 
-## Operación diaria
+## Daily operation
 
-n8n corre como LaunchAgent (`~/Library/LaunchAgents/com.workana-monitor.n8n.plist`) que carga `.env` (de ahí toma `TELEGRAM_CHAT_ID` para los nodos Telegram) y usa `NODES_EXCLUDE=[]` y `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` (n8n 2.x deshabilita por defecto el nodo Execute Command y el acceso a `$env`), y ejecuta:
+n8n runs as a LaunchAgent (`~/Library/LaunchAgents/com.workana-monitor.n8n.plist`) that loads `.env` (from which it takes `TELEGRAM_CHAT_ID` for the Telegram nodes) and uses `NODES_EXCLUDE=[]` and `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` (n8n 2.x disables the Execute Command node and `$env` access by default), and runs:
 
-- `Workana — Resumen horario` (`0 9-19 * * *`, America/Caracas)
-- `Workana — Resumen nocturno` (`30 8 * * *`, America/Caracas; primer resumen del día)
-- `Workana — Alerta de error` (se dispara si falla un flujo)
+- `Workana — Resumen horario` (hourly summary; `0 9-19 * * *`, America/Caracas)
+- `Workana — Resumen nocturno` (overnight summary; `30 8 * * *`, America/Caracas; first summary of the day)
+- `Workana — Alerta de error` (error alert; triggered when a workflow fails)
 
-El flujo `Workana — Alerta de error` debe estar **activo** en n8n (n8n 2.x no ejecuta un flujo de error inactivo).
+The `Workana — Alerta de error` workflow must be **active** in n8n (n8n 2.x does not run an inactive error workflow).
 
-UI local: `http://localhost:5678`
+Local UI: `http://localhost:5678`
 
-Para revisar el servicio:
+To check the service:
 
 ```bash
 launchctl print gui/$(id -u)/com.workana-monitor.n8n
 tail -f logs/n8n.err.log
 ```
 
-Para despertar la Mac a las 8:30 a.m. y disparar el primer resumen del día (requiere contraseña de administrador):
+To wake the Mac at 8:30 a.m. and trigger the first summary of the day (requires an administrator password):
 
 ```bash
 sudo pmset repeat wakeorpoweron MTWRFSU 08:30:00
 pmset -g sched
 ```
 
-## Estado y recuperación
+## State and recovery
 
-- `data/state.json`: proyectos vistos, enviados o ignorados.
-- `data/pending.json`: proyectos en espera de confirmación de Telegram.
-- Si falla un envío, los proyectos quedan pendientes y se reintentan en la siguiente ejecución.
-- Si la sesión de Workana caduca: ejecutar `npm run login` de nuevo.
-- Si la Mac está apagada a las 8:30, el resumen se envía cuando se encienda e inicie sesión (y cubre desde las 19:00 del día anterior hasta el momento de la ejecución).
-- Los proyectos publicados fuera de la ventana (por ejemplo, destacados viejos) se marcan como ignorados y no se envían.
+- `data/state.json`: projects seen, sent, or ignored.
+- `data/pending.json`: projects awaiting Telegram confirmation.
+- If a send fails, the projects stay pending and are retried on the next run.
+- If the Workana session expires: run `npm run login` again.
+- If the Mac is off at 8:30, the summary is sent when it powers on and the session starts (and covers from 19:00 the previous day up to the execution time).
+- Projects published outside the window (for example, old featured ones) are marked as ignored and are not sent.
 
-## Seguridad
+## Security
 
-- No commitear `.env`, `data/`, `logs/`, `.n8n/` ni el perfil de Chrome.
-- El token del bot vive en `.env` y en la credencial cifrada de n8n.
+- Do not commit `.env`, `data/`, `logs/`, `.n8n/`, or the Chrome profile.
+- The bot token lives in `.env` and in n8n's encrypted credential.
