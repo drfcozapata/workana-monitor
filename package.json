@@ -1,0 +1,30 @@
+{
+  "name": "workana-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Avisos por Telegram de proyectos nuevos en Workana usando n8n local y Playwright",
+  "scripts": {
+    "login": "node scripts/login.js",
+    "scan:init": "node scripts/scan-workana.js --window=init",
+    "scan:hour": "node scripts/scan-workana.js --window=hour",
+    "scan:morning": "node scripts/scan-workana.js --window=morning",
+    "scan:dry": "node scripts/scan-workana.js --window=hour --dry-run",
+    "commit-run": "node scripts/commit-run.js",
+    "n8n": "n8n start",
+    "n8n:import": "n8n import:workflow --separate --input=workflows",
+    "n8n:export": "n8n export:workflow --separate --output=workflows",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "vitest run tests/e2e",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "n8n": "2.50.19"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vitest": "^5.1.2"
+  }
+}
